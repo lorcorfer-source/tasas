@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pago Fraccionamiento – Seguridad Social</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+  header {
+    background: #1a3a5c;
+    color: white;
+    width: 100%;
+    max-width: 700px;
+    border-radius: 12px 12px 0 0;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header .logo {
+    width: 48px; height: 48px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  header h1 { font-size: 17px; font-weight: 700; }
+  header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+  .card {
+    background: white;
+    width: 100%;
+    max-width: 700px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    overflow: hidden;
+  }
+
+  .datos {
+    background: #e8f0f7;
+    padding: 18px 28px;
+    border-bottom: 2px solid #c5d8ec;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 13px;
+  }
+  .datos .item label { color: #555; font-weight: 600; display: block; }
+  .datos .item span { color: #1a3a5c; font-weight: 700; }
+  .datos .item.full { grid-column: 1/-1; }
+
+  .stepper {
+    display: flex;
+    padding: 20px 28px 0;
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1; position: relative;
+  }
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 16px; left: 50%; width: 100%;
+    height: 2px; background: #d0dcea; z-index: 0;
+  }
+  .step.done::after { background: #27ae60; }
+  .step-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid #d0dcea;
+    background: white; color: #aaa;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; z-index: 1;
+    transition: all .3s;
+  }
+  .step.done .step-circle { background: #27ae60; border-color: #27ae60; color: white; }
+  .step.active .step-circle { background: #1a3a5c; border-color: #1a3a5c; color: white; }
+  .step-label { font-size: 10px; margin-top: 4px; color: #888; text-align: center; }
+  .step.active .step-label, .step.done .step-label { color: #1a3a5c; font-weight: 600; }
+
+  .chat-area {
+    padding: 20px 28px 10px;
+    height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bubble {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; } }
+  .bubble.ai {
+    background: #e8f0f7; color: #1a3a5c;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+  .bubble.ai .ai-label {
+    font-size: 10px; font-weight: 700; color: #1a3a5c;
+    margin-bottom: 4px; display: flex; align-items: center; gap: 4px;
+  }
+  .bubble.user {
+    background: #1a3a5c; color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .typing { display: flex; gap: 4px; align-items: center; padding: 8px 0; }
+  .typing span {
+    width: 8px; height: 8px; background: #1a3a5c; border-radius: 50%;
+    animation: bounce 1s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,60%,100%{ transform:translateY(0); } 30%{ transform:translateY(-6px); } }
+
+  .options-area {
+    padding: 10px 28px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .opt-btn {
+    background: white; border: 2px solid #1a3a5c;
+    color: #1a3a5c; padding: 8px 14px;
+    border-radius: 20px; font-size: 13px; cursor: pointer;
+    transition: all .2s;
+  }
+  .opt-btn:hover { background: #1a3a5c; color: white; }
+
+  .input-area {
+    padding: 10px 28px 20px;
+    display: flex; gap: 10px;
+  }
+  .input-area input {
+    flex: 1; padding: 10px 16px; border: 2px solid #d0dcea;
+    border-radius: 24px; font-size: 14px; outline: none;
+    transition: border .2s;
+  }
+  .input-area input:focus { border-color: #1a3a5c; }
+  .input-area button {
+    background: #1a3a5c; color: white;
+    border: none; border-radius: 24px;
+    padding: 10px 20px; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: background .2s;
+  }
+  .input-area button:hover { background: #27ae60; }
+
+  /* SECCIÓN DE PAGO */
+  .pay-section {
+    padding: 0 28px 28px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .pay-section.visible { display: flex; }
+
+  .fraccionamiento-info {
+    background: #f0f4f8; border-radius: 10px;
+    padding: 14px 18px; width: 100%;
+    font-size: 13px; color: #333; line-height: 1.6;
+  }
+  .fraccionamiento-info strong { color: #1a3a5c; }
+
+  .sumup-wrapper {
+    width: 100%;
+    background: white;
+    border: 2px solid #d0dcea;
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 8px;
+  }
+
+  #sumup-card { width: 100%; min-height: 280px; }
+
+  .loading-pago {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 10px;
+    padding: 40px 20px; color: #555; font-size: 14px;
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid #d0dcea;
+    border-top-color: #1a3a5c;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .secure-badge {
+    font-size: 12px; color: #888;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .pay-result {
+    display: none; flex-direction: column;
+    align-items: center; gap: 10px;
+    padding: 24px; text-align: center; width: 100%;
+    border-radius: 12px;
+  }
+  .pay-result.ok { background: #eafaf1; }
+  .pay-result.error { background: #fdf0f0; }
+  .pay-result .icon { font-size: 48px; }
+  .pay-result h3 { font-size: 20px; font-weight: 700; }
+  .pay-result.ok h3 { color: #27ae60; }
+  .pay-result.error h3 { color: #e74c3c; }
+  .pay-result p { font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏛️</div>
+  <div>
+    <h1>Tesorería General de la Seguridad Social</h1>
+    <p>Pago de deuda con fraccionamiento</p>
+  </div>
+</header>
+
+<div class="card">
+
+  <div class="datos">
+    <div class="item full">
+      <label>Nombre / Razón Social</label>
+      <span>FRANCISCO SOLER VALLEZ</span>
+    </div>
+    <div class="item">
+      <label>NIF</label>
+      <span>—</span>
+    </div>
+    <div class="item">
+      <label>Pago inicial (40%)</label>
+      <span>786,06 €</span>
+    </div>
+    <div class="item">
+      <label>Entidad de pago</label>
+      <span>PAGO CON TARJETA</span>
+    </div>
+    <div class="item">
+      <label>Fraccionamiento</label>
+      <span>6 meses — 60% restante</span>
+    </div>
+  </div>
+
+  <div class="stepper">
+    <div class="step active" id="s1"><div class="step-circle">1</div><div class="step-label">Información</div></div>
+    <div class="step" id="s2"><div class="step-circle">2</div><div class="step-label">Confirmación</div></div>
+    <div class="step" id="s3"><div class="step-circle">3</div><div class="step-label">Pago</div></div>
+  </div>
+
+  <div class="chat-area" id="chat"></div>
+  <div class="options-area" id="options"></div>
+
+  <div class="input-area" id="inputArea">
+    <input type="text" id="userInput" placeholder="Escribe tu pregunta..." />
+    <button onclick="sendMessage()">Enviar</button>
+  </div>
+
+  <div class="pay-section" id="paySection">
+    <div class="fraccionamiento-info">
+      <strong>Fraccionamiento autónomos:</strong> Pago inicial del 40% = <strong>786,06€</strong> mediante tarjeta.<br>
+      Adeudo mensual durante <strong>6 meses</strong> del 60% restante en cuenta bancaria.
+    </div>
+
+    <div class="sumup-wrapper">
+      <div id="sumup-card">
+        <div class="loading-pago">
+          <div class="spinner"></div>
+          <span>Cargando formulario de pago seguro...</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="payResult" class="pay-result"></div>
+    <div class="secure-badge">🔒 Pago cifrado SSL · Procesado por SumUp · PCI DSS</div>
+  </div>
+
+</div>
+
+<script src="https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js"></script>
+<script>
+let step = 1;
+let conversationHistory = [];
+
+// ── Stepper ──────────────────────────────────────────────
+function setStep(n) {
+  step = n;
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById('s' + i).className =
+      'step' + (i < n ? ' done' : i === n ? ' active' : '');
+  }
+}
+
+// ── Chat ─────────────────────────────────────────────────
+function addBubble(text, isUser) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'bubble ' + (isUser ? 'user' : 'ai');
+  div.innerHTML = isUser
+    ? `<span>${text}</span>`
+    : `<div class="ai-label">🤖 Asistente IA</div>${text}`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'bubble ai'; div.id = 'typing';
+  div.innerHTML = `<div class="ai-label">🤖 Asistente IA</div>
+    <div class="typing"><span></span><span></span><span></span></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+function removeTyping() { document.getElementById('typing')?.remove(); }
+
+// ── Opciones rápidas ─────────────────────────────────────
+function setOptions(opts) {
+  const area = document.getElementById('options');
+  area.innerHTML = '';
+  opts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn'; btn.textContent = o;
+    btn.onclick = () => sendMessage(o);
+    area.appendChild(btn);
+  });
+}
+
+// ── SumUp SDK ─────────────────────────────────────────────
+async function iniciarPagoSumUp() {
+  try {
+    // Llamar a nuestra función Netlify para crear el checkout
+    const res = await fetch('/api/create-checkout', { method: 'POST' });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    const checkoutId = data.checkoutId;
+
+    if (typeof SumUpCard !== 'undefined') {
+      // Limpiar el loading
+      document.getElementById('sumup-card').innerHTML = '';
+
+      SumUpCard.mount({
+        id: 'sumup-card',
+        checkoutId: checkoutId,
+        onResponse: function(type, body) {
+          const result = document.getElementById('payResult');
+          if (type === 'success') {
+            result.className = 'pay-result ok';
+            result.style.display = 'flex';
+            result.innerHTML = `
+              <div class="icon">✅</div>
+              <h3>¡Pago realizado con éxito!</h3>
+              <p>Su pago de <strong>786,06€</strong> ha sido procesado correctamente.<br>
+              Referencia: <strong>${data.checkoutRef}</strong><br>
+              Recibirá la confirmación por email.</p>`;
+            document.getElementById('sumup-card').style.display = 'none';
+          } else if (type === 'error') {
+            result.className = 'pay-result error';
+            result.style.display = 'flex';
+            result.innerHTML = `
+              <div class="icon">❌</div>
+              <h3>Error en el pago</h3>
+              <p>No se pudo procesar el pago. Compruebe los datos de su tarjeta e inténtelo de nuevo.</p>`;
+          }
+        }
+      });
+    } else {
+      throw new Error("SDK no disponible");
+    }
+
+  } catch (err) {
+    // Fallback: botón directo a SumUp
+    document.getElementById('sumup-card').innerHTML = `
+      <div style="padding:32px;text-align:center">
+        <p style="font-size:15px;color:#1a3a5c;font-weight:700;margin-bottom:8px">Pago seguro con tarjeta</p>
+        <p style="font-size:13px;color:#555;margin-bottom:20px">Importe: <strong>786,06€</strong></p>
+        <a href="https://pay.sumup.com/b2c/QYKE09GW" target="_blank"
+           style="background:linear-gradient(135deg,#27ae60,#1e8449);color:white;
+                  padding:14px 32px;border-radius:50px;font-size:16px;font-weight:700;
+                  text-decoration:none;display:inline-block">
+          💳 PAGAR AHORA — 786,06€
+        </a>
+        <p style="margin-top:12px;font-size:11px;color:#aaa">🔒 Pago seguro SumUp</p>
+      </div>`;
+  }
+}
+
+// ── Claude IA ─────────────────────────────────────────────
+async function askClaude(userMsg) {
+  conversationHistory.push({ role: "user", content: userMsg });
+
+  const system = `Eres un asistente de pago de la Seguridad Social española.
+Guías a FRANCISCO SOLER VALLEZ en el pago inicial de su fraccionamiento.
+Datos: Deuda total 1.965,16€ · Pago hoy (40%) = 786,06€ · Fraccionamiento 6 meses del 60%.
+Responde en español, máximo 3 frases, tono amable y claro.
+Cuando el usuario quiera pagar, termina con: [MOSTRAR_PAGO]`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system,
+        messages: conversationHistory
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(i => i.text || "").join("");
+    conversationHistory.push({ role: "assistant", content: text });
+    return text;
+  } catch {
+    return "Lo siento, error de conexión. Inténtelo de nuevo.";
+  }
+}
+
+// ── Enviar mensaje ────────────────────────────────────────
+async function sendMessage(text) {
+  const input = document.getElementById('userInput');
+  const msg = text || input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  document.getElementById('options').innerHTML = '';
+
+  addBubble(msg, true);
+  showTyping();
+
+  const reply = await askClaude(msg);
+  removeTyping();
+
+  const mostrarPago = reply.includes('[MOSTRAR_PAGO]');
+  addBubble(reply.replace('[MOSTRAR_PAGO]', '').trim(), false);
+
+  if (mostrarPago) {
+    setStep(3);
+    document.getElementById('paySection').classList.add('visible');
+    document.getElementById('inputArea').style.display = 'none';
+    document.getElementById('options').innerHTML = '';
+    iniciarPagoSumUp();
+  } else if (step === 1) {
+    setStep(2);
+    setOptions(['Sí, quiero pagar ahora', '¿Qué pasa si no pago hoy?', '¿Cómo funciona el fraccionamiento?']);
+  } else {
+    setOptions(['Quiero pagar ahora', 'Tengo una duda', '¿Es seguro el pago?']);
+  }
+}
+
+// ── Inicio ────────────────────────────────────────────────
+window.onload = async () => {
+  showTyping();
+  const intro = await askClaude("Hola, acabo de recibir el documento de deuda y quiero realizar el pago fraccionado.");
+  removeTyping();
+  addBubble(intro, false);
+  setOptions(['¿Cuánto tengo que pagar hoy?', 'Entendido, quiero pagar', '¿Cómo funciona el fraccionamiento?']);
+};
+
+document.getElementById('userInput').addEventListener('keypress', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+</body>
+</html>
